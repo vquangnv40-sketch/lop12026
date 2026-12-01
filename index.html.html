@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dự án AI: Em Thiết Kế Lớp Học Thông Minh</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.35s ease-out; }
+  </style>
+</head>
+<body class="bg-indigo-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- BỘ ICON SVG THAY THẾ LUCIDE-REACT ---
+    const SvgIcon = ({ size = 24, className = "", fill = "none", children }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill={fill}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+      >
+        {children}
+      </svg>
+    );
+
+    const Volume2 = (props) => (
+      <SvgIcon {...props}>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </SvgIcon>
+    );
+
+    const VolumeX = (props) => (
+      <SvgIcon {...props}>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
+      </SvgIcon>
+    );
+
+    const Loader2 = (props) => (
+      <SvgIcon {...props}>
+        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+      </SvgIcon>
+    );
+
+    const Sparkles = (props) => (
+      <SvgIcon {...props}>
+        <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+        <path d="M5 3v4" />
+        <path d="M19 17v4" />
+        <path d="M3 5h4" />
+        <path d="M17 19h4" />
+      </SvgIcon>
+    );
+
+    const Printer = (props) => (
+      <SvgIcon {...props}>
+        <polyline points="6 9 6 2 18 2 18 9" />
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <rect width="12" height="8" x="6" y="14" />
+      </SvgIcon>
+    );
+
+    const CheckCircle = (props) => (
+      <SvgIcon {...props}>
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </SvgIcon>
+    );
+
+    const User = (props) => (
+      <SvgIcon {...props}>
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </SvgIcon>
+    );
+
+    const Bot = (props) => (
+      <SvgIcon {...props}>
+        <path d="M12 8V4H8" />
+        <rect width="16" height="12" x="4" y="8" rx="2" />
+        <path d="M2 14h2" />
+        <path d="M20 14h2" />
+        <path d="M15 13v2" />
+        <path d="M9 13v2" />
+      </SvgIcon>
+    );
+
+    const Star = (props) => (
+      <SvgIcon {...props}>
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </SvgIcon>
+    );
+
+    // --- CÁC BIỂU TƯỢNG ĐỒ HỌA 3D CHO GIAO DIỆN ---
+    const Icon3DSchool = () => <span className="text-3xl leading-none select-none">🏫</span>;
+    const Icon3DLightbulb = () => <span className="text-2xl leading-none select-none">💡</span>;
+    const Icon3DMagicWand = () => <span className="text-2xl leading-none select-none">🪄</span>;
+    const Icon3DImage = () => <span className="text-2xl leading-none select-none">🖼️</span>;
+    const Icon3DRobot = () => <span className="text-2xl leading-none select-none">🤖</span>;
+    const Icon3DUser = () => <span className="text-2xl leading-none select-none">🧑‍🎓</span>;
+    const Icon3DStarCheck = () => <span className="text-2xl leading-none select-none">🌟</span>;
+
+    // Lấy API Key (nếu giáo viên có cài đặt trên trình duyệt)
+    const getStoredApiKey = () => {
+      try {
+        return localStorage.getItem('gemini_classroom_api_key') || '';
+      } catch {
+        return '';
+      }
+    };
+
+    // --- QUẢN LÝ PHÁT ÂM TIẾNG VIỆT CHUẨN BẢN XỨ CHO HỌC SINH LỚP 1 ---
+    let currentGlobalAudio = null;
+    const vietnameseAudioCache = new Map();
+
+    const stopAllVietnameseSpeech = () => {
+      if (currentGlobalAudio) {
+        currentGlobalAudio.pause();
+        currentGlobalAudio.currentTime = 0;
+        currentGlobalAudio = null;
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+
+    function pcmToWavBase64(pcmBase64, sampleRate = 24000) {
+      const binaryString = window.atob(pcmBase64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      const buffer = new ArrayBuffer(44 + bytes.length);
+      const view = new DataView(buffer);
+      const writeString = (offset, string) => {
+        for (let i = 0; i < string.length; i++) {
+          view.setUint8(offset + i, string.charCodeAt(i));
+        }
+      };
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + bytes.length, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, bytes.length, true);
+      new Uint8Array(buffer, 44).set(bytes);
+
+      const blob = new Blob([buffer], { type: 'audio/wav' });
+      return URL.createObjectURL(blob);
+    }
+
+    function AudioButton({ text, className = "" }) {
+      const [isSpeaking, setIsSpeaking] = useState(false);
+      const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+
+      useEffect(() => {
+        return () => {
+          stopAllVietnameseSpeech();
+        };
+      }, []);
+
+      const fallbackBrowserVietnameseTTS = (cleanText) => {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+          setIsSpeaking(false);
+          return;
+        }
+
+        const voices = window.speechSynthesis.getVoices();
+        const viVoice = voices.find(v =>
+          v.lang.toLowerCase().startsWith('vi') &&
+          (v.name.includes('HoaiMy') || v.name.includes('NamMinh') || v.name.includes('Google Tiếng Việt') || v.name.includes('Linh'))
+        ) || voices.find(v => v.lang.toLowerCase().startsWith('vi'));
+
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'vi-VN';
+        utterance.rate = 0.88;
+        utterance.pitch = 1.05;
+        if (viVoice) {
+          utterance.voice = viVoice;
+        }
+
+        utterance.onstart = () => setIsSpeaking(true);
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+
+        window.speechSynthesis.speak(utterance);
+      };
+
+      const handleSpeak = async (e) => {
+        e.stopPropagation();
+
+        if (isSpeaking || isLoadingAudio) {
+          stopAllVietnameseSpeech();
+          setIsSpeaking(false);
+          setIsLoadingAudio(false);
+          return;
+        }
+
+        stopAllVietnameseSpeech();
+
+        const cleanText = text
+          .replace(/[\u{1F600}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}]/gu, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        if (!cleanText) return;
+
+        if (vietnameseAudioCache.has(cleanText)) {
+          const cachedUrl = vietnameseAudioCache.get(cleanText);
+          const audio = new Audio(cachedUrl);
+          currentGlobalAudio = audio;
+          setIsSpeaking(true);
+          audio.onended = () => setIsSpeaking(false);
+          audio.onerror = () => {
+            setIsSpeaking(false);
+            fallbackBrowserVietnameseTTS(cleanText);
+          };
+          audio.play().catch(() => fallbackBrowserVietnameseTTS(cleanText));
+          return;
+        }
+
+        const apiKey = getStoredApiKey();
+        if (!apiKey) {
+          fallbackBrowserVietnameseTTS(cleanText);
+          return;
+        }
+
+        setIsLoadingAudio(true);
+
+        try {
+          const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+          const payload = {
+            contents: [{
+              parts: [{
+                text: `Hãy đóng vai cô giáo tiểu học người Việt Nam, đọc thật rõ ràng, chậm rãi, ấm áp và truyền cảm bằng tiếng Việt chuẩn cho học sinh lớp 1 nghe đoạn sau: "${cleanText}"`
+              }]
+            }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: "Aoede"
+                  }
+                }
+              }
+            }
+          };
+
+          const response = await fetch(ttsUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) throw new Error('Không kết nối được dịch vụ giọng đọc AI');
+
+          const data = await response.json();
+          const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+
+          if (inlineData && inlineData.data) {
+            const wavUrl = pcmToWavBase64(inlineData.data, 24000);
+            vietnameseAudioCache.set(cleanText, wavUrl);
+
+            const audio = new Audio(wavUrl);
+            currentGlobalAudio = audio;
+            setIsLoadingAudio(false);
+            setIsSpeaking(true);
+
+            audio.onended = () => setIsSpeaking(false);
+            audio.onerror = () => {
+              setIsSpeaking(false);
+              fallbackBrowserVietnameseTTS(cleanText);
+            };
+            await audio.play();
+          } else {
+            throw new Error('Dữ liệu âm thanh trống');
+          }
+        } catch (err) {
+          setIsLoadingAudio(false);
+          fallbackBrowserVietnameseTTS(cleanText);
+        }
+      };
+
+      return (
+        <button
+          type="button"
+          onClick={handleSpeak}
+          title="Bấm để nghe cô giáo đọc tiếng Việt"
+          aria-label="Nghe đọc tiếng Việt"
+          className={`inline-flex items-center justify-center p-2 rounded-full transition-all transform active:scale-90 shadow-sm shrink-0 ${
+            isSpeaking
+              ? 'bg-orange-500 text-white ring-4 ring-orange-200 animate-pulse'
+              : isLoadingAudio
+              ? 'bg-amber-100 text-amber-700 border border-amber-300'
+              : 'bg-indigo-100 hover:bg-indigo-200 text-indigo-700 border border-indigo-200'
+          } ${className}`}
+        >
+          {isLoadingAudio ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : isSpeaking ? (
+            <VolumeX size={18} />
+          ) : (
+            <Volume2 size={18} />
+          )}
+        </button>
+      );
+    }
+
+    // --- COMPONENT CHÍNH CỦA ỨNG DỤNG ---
+    function App() {
+      const [activeTab, setActiveTab] = useState('worksheet');
+      const [hasKey, setHasKey] = useState(Boolean(getStoredApiKey()));
+
+      useEffect(() => {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+          window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.getVoices();
+          };
+        }
+
+        if (typeof window !== 'undefined' && !window.htmlToImage) {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js';
+          script.async = true;
+          document.body.appendChild(script);
+        }
+
+        if (typeof window !== 'undefined' && !window.html2canvas) {
+          const script2 = document.createElement('script');
+          script2.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+          script2.async = true;
+          document.body.appendChild(script2);
+        }
+      }, []);
+
+      const handleConfigureKey = () => {
+        const current = getStoredApiKey();
+        const input = window.prompt(
+          'Nhập Gemini API Key (chỉ lưu trên trình duyệt máy này để dùng tính năng AI vẽ tranh & giọng đọc AI):',
+          current
+        );
+        if (input !== null) {
+          const trimmed = input.trim();
+          if (trimmed) {
+            localStorage.setItem('gemini_classroom_api_key', trimmed);
+            setHasKey(true);
+          } else {
+            localStorage.removeItem('gemini_classroom_api_key');
+            setHasKey(false);
+          }
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-indigo-50 font-sans text-gray-800 pb-10">
+          <header className="bg-white shadow-md p-4 sticky top-0 z-10 border-b-4 border-indigo-400">
+            <div className="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+              <div className="flex items-center gap-3">
+                <div className="bg-indigo-100 p-2 rounded-2xl shadow-inner border border-indigo-200">
+                  <Icon3DSchool />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-xl md:text-2xl font-bold text-indigo-900">DỰ ÁN AI: EM THIẾT KẾ LỚP HỌC THÔNG MINH</h1>
+                    <AudioButton text="Dự án AI: Em thiết kế lớp học thông minh. Tiết 1 và Tiết 2, Học cùng Trí tuệ Nhân tạo." />
+                  </div>
+                  <p className="text-sm text-gray-500 font-medium">Tiết 1 & Tiết 2 - Học cùng Trí tuệ Nhân tạo</p>
+                </div>
+              </div>
+
+              <div className="flex bg-gray-100 p-1.5 rounded-2xl shadow-inner">
+                <button
+                  onClick={() => setActiveTab('worksheet')}
+                  className={`px-4 py-2.5 rounded-xl font-bold transition-all flex items-center gap-2 ${
+                    activeTab === 'worksheet'
+                      ? 'bg-indigo-600 text-white shadow-md scale-105'
+                      : 'text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <span>📝</span> Phiếu Học Tập (Tiết 1)
+                </button>
+                <button
+                  onClick={() => setActiveTab('assessment')}
+                  className={`px-4 py-2.5 rounded-xl font-bold transition-all flex items-center gap-2 ${
+                    activeTab === 'assessment'
+                      ? 'bg-emerald-600 text-white shadow-md scale-105'
+                      : 'text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <span>⭐</span> Nhận Diện & Đánh Giá (Tiết 2)
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-3xl mx-auto mt-6 px-4">
+            {activeTab === 'worksheet' ? <Worksheet /> : <Assessment />}
+          </main>
+
+          <footer className="text-center mt-10 text-gray-400 text-sm font-medium space-y-2">
+            <div>Dự án AI học đường - Em thiết kế lớp học thông minh</div>
+            <div>
+              <button
+                type="button"
+                onClick={handleConfigureKey}
+                className="text-xs text-indigo-500 hover:underline"
+              >
+                {hasKey ? '🔑 Đã cài đặt Gemini API Key (Bấm để sửa/xóa)' : '🔑 Cài đặt Gemini API Key (Dành cho giáo viên)'}
+              </button>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    // --- TRANG 1: PHIẾU HỌC TẬP (TIẾT 1) ---
+    function Worksheet() {
+      const [selectedIdea, setSelectedIdea] = useState('');
+      const [device, setDevice] = useState('');
+      const [task, setTask] = useState('');
+      const [decor, setDecor] = useState('');
+      const [color, setColor] = useState('');
+      const [customIdea, setCustomIdea] = useState('');
+      const [studentName, setStudentName] = useState('');
+      const [studentClass, setStudentClass] = useState('');
+      const [isDownloading, setIsDownloading] = useState(false);
+      const [downloadStatus, setDownloadStatus] = useState('');
+      const [exportedPreviewUrl, setExportedPreviewUrl] = useState('');
+      const [exportedFileName, setExportedFileName] = useState('');
+
+      const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+      const [generatedImageUrl, setGeneratedImageUrl] = useState('');
+      const [imageError, setImageError] = useState('');
+
+      const worksheetRef = useRef(null);
+
+      const builtPrompt = `Hãy vẽ một lớp học thông minh có ${device || '[thành phần AI]'} giúp học sinh ${task || '[công việc]'}. Lớp học có ${decor || '[đồ vật trang trí]'}, màu chủ đạo là ${color || '[màu sắc]'}, theo phong cách hoạt hình dễ thương.`;
+
+      const handleGenerateAIImage = async () => {
+        const apiKey = getStoredApiKey();
+        if (!apiKey) {
+          setImageError('Chưa có Gemini API Key. Thầy/cô vui lòng bấm "Cài đặt Gemini API Key" ở cuối trang để bật tính năng AI vẽ tranh nhé!');
+          return;
+        }
+
+        setIsGeneratingImage(true);
+        setImageError('');
+        setGeneratedImageUrl('');
+
+        const finalPromptForAI = `A cute cartoon style illustration of a smart classroom with ${device || 'smart robot'} helping students to ${task || 'study better'}. The classroom has ${decor || 'plants'}, main color is ${color || 'bright colors'}, vibrant 3D cartoon style, child-friendly, high quality.`;
+
+        try {
+          const payload = {
+            contents: [{
+              role: 'user',
+              parts: [{ text: finalPromptForAI }]
+            }],
+            generationConfig: {
+              responseModalities: ['IMAGE'],
+              imageConfig: { aspectRatio: "1:1" }
+            },
+          };
+
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          const result = await response.json();
+          const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+          if (part && part.inlineData) {
+            const imageUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+            setGeneratedImageUrl(imageUrl);
+          } else {
+            throw new Error('Không nhận được dữ liệu ảnh từ mô hình AI.');
+          }
+        } catch (err) {
+          console.error('Lỗi tạo ảnh:', err);
+          setImageError('Có lỗi xảy ra khi AI vẽ tranh. Vui lòng kiểm tra lại API Key hoặc thử lại nhé!');
+        } finally {
+          setIsGeneratingImage(false);
+        }
+      };
+
+      const handleDownloadImage = async () => {
+        setDownloadStatus('');
+        setExportedPreviewUrl('');
+
+        if (!window.htmlToImage && !window.html2canvas) {
+          setDownloadStatus('⏳ Đang nạp thư viện xuất ảnh, vui lòng đợi 2 giây rồi bấm lại nhé!');
+          return;
+        }
+
+        setIsDownloading(true);
+        try {
+          const cleanName = studentName.trim()
+            ? studentName.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '_')
+            : 'hoc_sinh';
+          const cleanClass = studentClass.trim()
+            ? studentClass.trim().toLowerCase().replace(/\s+/g, '')
+            : 'lop';
+          const fileName = `${cleanName}_${cleanClass}.png`;
+
+          let dataUrl = '';
+          if (window.htmlToImage) {
+            dataUrl = await window.htmlToImage.toPng(worksheetRef.current, {
+              pixelRatio: 2,
+              backgroundColor: '#ffffff',
+              filter: (node) => !(node instanceof HTMLElement && node.hasAttribute('data-html2canvas-ignore'))
+            });
+          } else {
+            const canvas = await window.html2canvas(worksheetRef.current, {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: '#ffffff',
+              ignoreElements: (el) => el.hasAttribute('data-html2canvas-ignore')
+            });
+            dataUrl = canvas.toDataURL('image/png');
+          }
+
+          const res = await fetch(dataUrl);
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+
+          setExportedPreviewUrl(blobUrl);
+          setExportedFileName(fileName);
+
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          setDownloadStatus('✅ Đã xuất phiếu học tập thành ảnh! Nếu máy chưa tự lưu, hãy bấm nút màu xanh bên dưới để tải về.');
+        } catch (error) {
+          console.error('Lỗi khi tải ảnh:', error);
+          setDownloadStatus('⚠️ Trình duyệt đang chặn tải trực tiếp. Thầy/cô có thể bấm Ctrl + P (hoặc nút In) để lưu thành PDF/Ảnh nhé!');
+        } finally {
+          setIsDownloading(false);
+        }
+      };
+
+      return (
+        <div ref={worksheetRef} className="bg-white rounded-3xl shadow-xl overflow-hidden border-2 border-indigo-100">
+          <div className="bg-gradient-to-r from-indigo-600 to-indigo-800 p-6 text-white text-center shadow-md">
+            <h2 className="text-2xl font-bold uppercase tracking-wider">Phiếu Học Tập - Tiết 1</h2>
+            <p className="opacity-90">Thiết Kế Lớp Học Thông Minh Cùng AI</p>
+          </div>
+
+          <div className="p-6 md:p-8 space-y-8">
+            <div className="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 flex flex-col md:flex-row gap-4 md:gap-8 shadow-sm">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <label className="text-xs font-bold text-indigo-800 uppercase tracking-wide block">Họ và tên học sinh</label>
+                  <AudioButton text="Em hãy nhập họ và tên của mình vào ô bên dưới nhé." className="p-1" />
+                </div>
+                <input
+                  type="text"
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  className="w-full bg-white border-b-2 border-indigo-200 focus:border-indigo-500 outline-none py-2 px-3 rounded-lg font-semibold text-gray-800 placeholder-gray-300"
+                  placeholder="Viết tên của em ở đây..."
+                />
+              </div>
+              <div className="w-full md:w-1/3">
+                <div className="flex items-center gap-2 mb-1">
+                  <label className="text-xs font-bold text-indigo-800 uppercase tracking-wide block">Lớp</label>
+                  <AudioButton text="Em học lớp mấy? Hãy điền tên lớp của em." className="p-1" />
+                </div>
+                <input
+                  type="text"
+                  value={studentClass}
+                  onChange={(e) => setStudentClass(e.target.value)}
+                  className="w-full bg-white border-b-2 border-indigo-200 focus:border-indigo-500 outline-none py-2 px-3 rounded-lg font-semibold text-gray-800 placeholder-gray-300"
+                  placeholder="Ví dụ: 1A1"
+                />
+              </div>
+            </div>
+
+            <section className="bg-amber-50/80 p-6 rounded-3xl border border-amber-200 shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-1 bg-white rounded-2xl shadow-sm">
+                    <Icon3DLightbulb />
+                  </div>
+                  <h3 className="text-xl font-bold text-amber-900">Bước 1: Lựa Chọn Ý Tưởng Của Em</h3>
+                </div>
+                <AudioButton text="Bước 1: Lựa chọn ý tưởng của em. Em muốn thiết kế góc hay thiết bị thông minh nào cho không gian lớp học?" />
+              </div>
+
+              <div className="flex items-center gap-2 mb-3">
+                <p className="font-semibold text-gray-700">🌟 Em muốn thiết kế góc hay thiết bị thông minh nào cho không gian lớp học?</p>
+                <AudioButton text="Em muốn thiết kế góc hay thiết bị thông minh nào cho không gian lớp học? Hãy bấm chọn một ô gợi ý bên dưới nhé." />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+                {[
+                  { id: 'reading', title: '📚 Góc đọc sách thông minh', desc: 'Có robot gợi ý truyện hay' },
+                  { id: 'board', title: '🖥️ Bảng thông minh tương tác', desc: 'Giúp giải bài toán vui' },
+                  { id: 'quiet', title: '🔔 Thiết bị nhắc giữ trật tự', desc: 'Tự động báo khi quá ồn' },
+                  { id: 'plants', title: '🌱 Góc thiên nhiên tự động', desc: 'Hệ thống tưới cây tự động' },
+                  { id: 'art', title: '🎨 Góc nghệ thuật sáng tạo', desc: 'Bảng vẽ kỹ thuật số thông minh' },
+                  { id: 'sport', title: '⚽ Góc vận động & thể thao', desc: 'Máy nhắc tập thể dục giữa giờ' }
+                ].map(item => (
+                  <div
+                    key={item.id}
+                    onClick={() => setSelectedIdea(item.title)}
+                    className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all transform active:scale-95 flex flex-col justify-between ${
+                      selectedIdea === item.title
+                        ? 'bg-amber-400 border-amber-600 text-amber-950 shadow-md ring-2 ring-amber-500'
+                        : 'bg-white border-amber-200 text-gray-700 hover:bg-amber-100/50'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-sm mb-1">{item.title}</div>
+                        <div className="text-xs opacity-80">{item.desc}</div>
+                      </div>
+                      <AudioButton text={`${item.title}. ${item.desc}`} className="p-1.5 bg-amber-100 text-amber-900 border-amber-300" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <label className="block font-semibold text-gray-700">Hoặc ý tưởng không gian khác của em:</label>
+                  <AudioButton text="Hoặc em có thể nhập ý tưởng không gian khác của em vào ô bên dưới." />
+                </div>
+                <input
+                  type="text"
+                  value={customIdea}
+                  onChange={(e) => setCustomIdea(e.target.value)}
+                  className="w-full p-3 rounded-2xl border border-amber-300 focus:ring-2 focus:ring-amber-400 bg-white outline-none text-gray-800 font-medium"
+                  placeholder="VD: Khu vườn trên mây trong lớp học..."
+                />
+              </div>
+            </section>
+
+            <section className="bg-purple-50/80 p-6 rounded-3xl border border-purple-200 shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-1 bg-white rounded-2xl shadow-sm">
+                    <Icon3DMagicWand />
+                  </div>
+                  <h3 className="text-xl font-bold text-purple-900">Bước 2: Tạo Câu Lệnh Ban Đầu (Prompt)</h3>
+                </div>
+                <AudioButton text="Bước 2: Tạo câu lệnh ban đầu." />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 text-sm text-purple-900 mb-6 bg-purple-100/70 p-3.5 rounded-2xl font-medium border border-purple-200">
+                <p>
+                  💡 <b>Dành cho bé:</b> Nếu con chưa biết gõ chữ, hãy bấm chọn các hình ảnh/gợi ý bên dưới để tự động điền vào câu lệnh thần kỳ nhé!
+                </p>
+                <AudioButton text="Dành cho bé: Nếu con chưa biết gõ chữ, hãy bấm chọn các hình ảnh hoặc gợi ý bên dưới để tự động điền vào câu lệnh thần kỳ nhé!" />
+              </div>
+
+              <div className="space-y-6">
+                <div className="bg-white p-4 rounded-2xl border border-purple-200 shadow-sm">
+                  <div className="flex items-center gap-2 mb-2">
+                    <label className="block font-bold text-purple-900">1️⃣ Thiết bị AI trong lớp học:</label>
+                    <AudioButton text="Mục 1: Chọn thiết bị AI trong lớp học. Robot thông minh, Bảng tương tác AI, Loa thông minh, hoặc Màn hình ảo." />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                    {[
+                      { label: 'Robot thông minh', icon: '🤖' },
+                      { label: 'Bảng tương tác AI', icon: '🖥️' },
+                      { label: 'Loa thông minh', icon: '🔊' },
+                      { label: 'Màn hình ảo', icon: '🌐' }
+                    ].map((opt, idx) => (
+                      <div
+                        key={idx}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setDevice(opt.label)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDevice(opt.label); } }}
+                        className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all relative cursor-pointer select-none ${
+                          device === opt.label ? 'bg-purple-600 text-white border-purple-700 shadow-md font-bold' : 'bg-purple-50/50 hover:bg-purple-100 text-gray-700 border-purple-200'
+                        }`}
+                      >
+                        <AudioButton text={opt.label} className="absolute top-1 right-1 p-1 bg-white/80 text-purple-800" />
+                        <span className="text-2xl mt-1">{opt.icon}</span>
+                        <span className="text-xs text-center">{opt.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={device}
+                    onChange={(e) => setDevice(e.target.value)}
+                    placeholder="Hoặc tự gõ thiết bị AI khác..."
+                    className="w-full p-2.5 rounded-xl border border-purple-200 bg-gray-50 outline-none focus:bg-white text-sm"
+                  />
+                </div>
+
+                <div className="bg-white p-4 rounded-2xl border border-purple-200 shadow-sm">
+                  <div className="flex items-center gap-2 mb-2">
+                    <label className="block font-bold text-purple-900">2️⃣ Giúp học sinh làm việc gì?:</label>
+                    <AudioButton text="Mục 2: Thiết bị giúp học sinh làm việc gì? Gợi ý sách hay, nhắc giữ trật tự, giải bài toán vui, hay tưới cây tự động." />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                    {[
+                      { label: 'gợi ý sách hay', icon: '📚' },
+                      { label: 'nhắc giữ trật tự', icon: '🤫' },
+                      { label: 'giải bài toán vui', icon: '✏️' },
+                      { label: 'tưới cây tự động', icon: '🌿' }
+                    ].map((opt, idx) => (
+                      <div
+                        key={idx}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setTask(opt.label)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTask(opt.label); } }}
+                        className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all relative cursor-pointer select-none ${
+                          task === opt.label ? 'bg-purple-600 text-white border-purple-700 shadow-md font-bold' : 'bg-purple-50/50 hover:bg-purple-100 text-gray-700 border-purple-200'
+                        }`}
+                      >
+                        <AudioButton text={opt.label} className="absolute top-1 right-1 p-1 bg-white/80 text-purple-800" />
+                        <span className="text-2xl mt-1">{opt.icon}</span>
+                        <span className="text-xs text-center">{opt.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={task}
+                    onChange={(e) => setTask(e.target.value)}
+                    placeholder="Hoặc tự gõ công việc khác..."
+                    className="w-full p-2.5 rounded-xl border border-purple-200 bg-gray-50 outline-none focus:bg-white text-sm"
+                  />
+                </div>
+
+                <div className="bg-white p-4 rounded-2xl border border-purple-200 shadow-sm">
+                  <div className="flex items-center gap-2 mb-2">
+                    <label className="block font-bold text-purple-900">3️⃣ Đồ vật trang trí xung quanh:</label>
+                    <AudioButton text="Mục 3: Chọn đồ vật trang trí xung quanh. Nhiều chậu cây xanh, ghế gấu bông êm ái, bong bóng bay đầy màu sắc, hay kệ sách hình cây cổ thụ." />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                    {[
+                      { label: 'nhiều chậu cây xanh', icon: '🪴' },
+                      { label: 'ghế gấu bông êm ái', icon: '🧸' },
+                      { label: 'bong bóng bay đầy màu sắc', icon: '🎈' },
+                      { label: 'kệ sách hình cây cổ thụ', icon: '🌳' }
+                    ].map((opt, idx) => (
+                      <div
+                        key={idx}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setDecor(opt.label)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDecor(opt.label); } }}
+                        className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all relative cursor-pointer select-none ${
+                          decor === opt.label ? 'bg-purple-600 text-white border-purple-700 shadow-md font-bold' : 'bg-purple-50/50 hover:bg-purple-100 text-gray-700 border-purple-200'
+                        }`}
+                      >
+                        <AudioButton text={opt.label} className="absolute top-1 right-1 p-1 bg-white/80 text-purple-800" />
+                        <span className="text-2xl mt-1">{opt.icon}</span>
+                        <span className="text-xs text-center">{opt.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={decor}
+                    onChange={(e) => setDecor(e.target.value)}
+                    placeholder="Hoặc tự gõ đồ trang trí khác..."
+                    className="w-full p-2.5 rounded-xl border border-purple-200 bg-gray-50 outline-none focus:bg-white text-sm"
+                  />
+                </div>
+
+                <div className="bg-white p-4 rounded-2xl border border-purple-200 shadow-sm">
+                  <div className="flex items-center gap-2 mb-2">
+                    <label className="block font-bold text-purple-900">4️⃣ Màu sắc chủ đạo của lớp học:</label>
+                    <AudioButton text="Mục 4: Chọn màu sắc chủ đạo của lớp học. Màu xanh lá nhạt, màu vàng tươi nắng ấm, màu hồng kẹo ngọt, hoặc màu xanh dương bầu trời." />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                    {[
+                      { label: 'màu xanh lá nhạt', icon: '🟢', colorBg: 'bg-green-100 text-green-900' },
+                      { label: 'màu vàng tươi nắng ấm', icon: '🟡', colorBg: 'bg-yellow-100 text-yellow-900' },
+                      { label: 'màu hồng kẹo ngọt', icon: '🩷', colorBg: 'bg-pink-100 text-pink-900' },
+                      { label: 'màu xanh dương bầu trời', icon: '🔵', colorBg: 'bg-blue-100 text-blue-900' }
+                    ].map((opt, idx) => (
+                      <div
+                        key={idx}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setColor(opt.label)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setColor(opt.label); } }}
+                        className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all relative cursor-pointer select-none ${
+                          color === opt.label ? 'bg-purple-600 text-white border-purple-700 shadow-md font-bold' : `${opt.colorBg} hover:opacity-80 border-purple-200`
+                        }`}
+                      >
+                        <AudioButton text={opt.label} className="absolute top-1 right-1 p-1 bg-white/80 text-purple-800" />
+                        <span className="text-2xl mt-1">{opt.icon}</span>
+                        <span className="text-xs text-center">{opt.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    placeholder="Hoặc tự gõ màu sắc khác..."
+                    className="w-full p-2.5 rounded-xl border border-purple-200 bg-gray-50 outline-none focus:bg-white text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-6 bg-white p-5 rounded-2xl border-2 border-purple-300 shadow-sm space-y-4">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="block font-bold text-purple-900">📜 Câu lệnh hoàn chỉnh của em:</label>
+                  <AudioButton text={`Câu lệnh hoàn chỉnh của em là: ${builtPrompt.replace(/\[|\]/g, '')}`} />
+                </div>
+                <div className="p-4 bg-purple-50/70 rounded-xl font-semibold text-purple-950 text-base leading-relaxed border border-purple-200">
+                  "{builtPrompt}"
+                </div>
+
+                <div className="pt-2 border-t border-purple-100 flex flex-col items-center">
+                  <button
+                    type="button"
+                    onClick={handleGenerateAIImage}
+                    disabled={isGeneratingImage}
+                    className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-2xl shadow-md transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isGeneratingImage ? (
+                      <>
+                        <Loader2 className="animate-spin" size={20} /> AI đang vẽ tranh...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={20} /> Tạo tranh AI ngay
+                      </>
+                    )}
+                  </button>
+
+                  {imageError && (
+                    <p className="text-red-500 text-sm mt-2 font-semibold text-center">{imageError}</p>
+                  )}
+
+                  {generatedImageUrl && (
+                    <div className="mt-4 w-full flex flex-col items-center animate-fade-in">
+                      <div className="p-2 bg-purple-100 rounded-2xl border border-purple-300 shadow-inner inline-block max-w-md w-full">
+                        <img
+                          src={generatedImageUrl}
+                          alt="Bức tranh lớp học thông minh do AI vẽ"
+                          className="w-full h-auto rounded-xl shadow-md object-cover aspect-square"
+                        />
+                      </div>
+                      <p className="text-xs text-purple-700 font-medium mt-2 flex items-center gap-1">
+                        <span>✨</span> Tuyệt vời! AI đã hoàn thành bức tranh lớp học thông minh cho em.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <section className="bg-blue-50/80 p-6 rounded-3xl border border-blue-200 shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-1 bg-white rounded-2xl shadow-sm">
+                    <Icon3DImage />
+                  </div>
+                  <h3 className="text-xl font-bold text-blue-900">Bước 3 & 4: Kết Quả & Câu Lệnh Cuối Cùng</h3>
+                </div>
+                <AudioButton text="Bước 3 và Bước 4: Kết quả và câu lệnh cuối cùng." />
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <label className="block font-semibold text-gray-700">Câu lệnh cuối cùng (sau khi em bổ sung/chỉnh sửa):</label>
+                    <AudioButton text="Em hãy nhập câu lệnh cuối cùng sau khi bổ sung hoặc chỉnh sửa vào ô bên dưới." />
+                  </div>
+                  <textarea
+                    className="w-full p-3 rounded-2xl border border-blue-300 bg-white h-20 outline-none focus:ring-2 focus:ring-blue-400 text-gray-800 font-medium"
+                    placeholder="Nhập câu lệnh cuối cùng mà em đã dùng để Copilot/AI tạo bức tranh đẹp nhất..."
+                  ></textarea>
+                </div>
+
+                <div className="bg-white p-4 rounded-2xl border border-blue-200 text-center shadow-sm">
+                  <div className="flex items-center justify-center gap-2 mb-2">
+                    <p className="font-bold text-blue-900">📌 Đã lưu minh chứng tranh lên Padlet chưa?</p>
+                    <AudioButton text="Em đã lưu minh chứng tranh lên Padlet của lớp chưa? Nếu rồi hãy tích chọn vào ô bên dưới nhé." />
+                  </div>
+                  <div className="flex justify-center gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-700 select-none">
+                      <input type="checkbox" className="w-5 h-5 rounded-md text-blue-600 focus:ring-blue-500" />
+                      Đã tải tranh lên Padlet của lớp
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="flex flex-col items-center gap-3 pt-4" data-html2canvas-ignore="true">
+              <button
+                type="button"
+                disabled={isDownloading}
+                onClick={handleDownloadImage}
+                className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-8 py-3.5 rounded-2xl font-bold shadow-lg transition transform hover:scale-105 active:scale-95 disabled:opacity-50"
+              >
+                <Printer size={20} /> {isDownloading ? 'Đang tạo file ảnh...' : 'Tải Xuống Phiếu Học Tập (Ảnh)'}
+              </button>
+              {downloadStatus && (
+                <p className="text-sm font-semibold text-indigo-800 bg-indigo-50 px-4 py-2 rounded-xl border border-indigo-200 text-center">
+                  {downloadStatus}
+                </p>
+              )}
+              {exportedPreviewUrl && (
+                <div className="mt-2 p-4 bg-indigo-50 rounded-2xl border-2 border-indigo-300 flex flex-col items-center gap-3 max-w-md w-full">
+                  <a
+                    href={exportedPreviewUrl}
+                    download={exportedFileName}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition text-sm"
+                  >
+                    ⬇️ Bấm vào đây để lưu ảnh ({exportedFileName})
+                  </a>
+                  <p className="text-xs text-gray-600 text-center">Hoặc nhấn chuột phải vào ảnh bên dưới → chọn <b>"Lưu hình ảnh thành..."</b></p>
+                  <img src={exportedPreviewUrl} alt="Xem trước phiếu học tập" className="w-full max-h-64 object-contain rounded-xl border border-indigo-200 bg-white shadow-sm" />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- TRANG 2: PHIẾU NHẬN DIỆN & TỰ ĐÁNH GIÁ (TIẾT 2) ---
+    function Assessment() {
+      const [studentName, setStudentName] = useState('');
+      const [studentClass, setStudentClass] = useState('');
+      const [isDownloading, setIsDownloading] = useState(false);
+      const [downloadStatus, setDownloadStatus] = useState('');
+      const [exportedPreviewUrl, setExportedPreviewUrl] = useState('');
+      const [exportedFileName, setExportedFileName] = useState('');
+      const assessmentRef = useRef(null);
+
+      const handleDownloadImage = async () => {
+        setDownloadStatus('');
+        setExportedPreviewUrl('');
+
+        if (!window.htmlToImage && !window.html2canvas) {
+          setDownloadStatus('⏳ Đang nạp thư viện xuất ảnh, vui lòng đợi 2 giây rồi bấm lại nhé!');
+          return;
+        }
+
+        setIsDownloading(true);
+        try {
+          const cleanName = studentName.trim()
+            ? studentName.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '_')
+            : 'hoc_sinh';
+          const cleanClass = studentClass.trim()
+            ? studentClass.trim().toLowerCase().replace(/\s+/g, '')
+            : 'lop';
+          const fileName = `${cleanName}_${cleanClass}_danhgia.png`;
+
+          let dataUrl = '';
+          if (window.htmlToImage) {
+            dataUrl = await window.htmlToImage.toPng(assessmentRef.current, {
+              pixelRatio: 2,
+              backgroundColor: '#ffffff',
+              filter: (node) => !(node instanceof HTMLElement && node.hasAttribute('data-html2canvas-ignore'))
+            });
+          } else {
+            const canvas = await window.html2canvas(assessmentRef.current, {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: '#ffffff',
+              ignoreElements: (el) => el.hasAttribute('data-html2canvas-ignore')
+            });
+            dataUrl = canvas.toDataURL('image/png');
+          }
+
+          const res = await fetch(dataUrl);
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+
+          setExportedPreviewUrl(blobUrl);
+          setExportedFileName(fileName);
+
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          setDownloadStatus('✅ Đã xuất phiếu đánh giá thành ảnh! Nếu máy chưa tự lưu, hãy bấm nút màu xanh bên dưới để tải về.');
+        } catch (error) {
+          console.error('Lỗi khi tải ảnh:', error);
+          setDownloadStatus('⚠️ Trình duyệt đang chặn tải trực tiếp. Thầy/cô có thể bấm Ctrl + P (hoặc nút In) để lưu thành PDF/Ảnh nhé!');
+        } finally {
+          setIsDownloading(false);
+        }
+      };
+
+      return (
+        <div ref={assessmentRef} className="bg-white rounded-3xl shadow-xl overflow-hidden border-2 border-emerald-100">
+          <div className="bg-gradient-to-r from-emerald-600 to-emerald-800 p-6 text-white text-center shadow-md">
+            <h2 className="text-2xl font-bold uppercase tracking-wider">Phiếu Đánh Giá - Tiết 2</h2>
+            <p className="opacity-90">Nhận Diện Thiết Bị & Sử Dụng AI Có Trách Nhiệm</p>
+          </div>
+
+          <div className="p-6 md:p-8 space-y-8">
+            <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-100 flex flex-col md:flex-row gap-4 md:gap-8 shadow-sm">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <label className="text-xs font-bold text-emerald-800 uppercase tracking-wide block">Họ và tên học sinh</label>
+                  <AudioButton text="Em hãy nhập họ và tên của mình vào ô bên dưới nhé." className="p-1" />
+                </div>
+                <input
+                  type="text"
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  className="w-full bg-white border-b-2 border-emerald-200 focus:border-emerald-500 outline-none py-2 px-3 rounded-lg font-semibold text-gray-800 placeholder-gray-300"
+                  placeholder="Viết tên của em ở đây..."
+                />
+              </div>
+              <div className="w-full md:w-1/3">
+                <div className="flex items-center gap-2 mb-1">
+                  <label className="text-xs font-bold text-emerald-800 uppercase tracking-wide block">Lớp</label>
+                  <AudioButton text="Em học lớp mấy? Hãy điền tên lớp của em." className="p-1" />
+                </div>
+                <input
+                  type="text"
+                  value={studentClass}
+                  onChange={(e) => setStudentClass(e.target.value)}
+                  className="w-full bg-white border-b-2 border-emerald-200 focus:border-emerald-500 outline-none py-2 px-3 rounded-lg font-semibold text-gray-800 placeholder-gray-300"
+                  placeholder="Ví dụ: 1A1"
+                />
+              </div>
+            </div>
+
+            <section className="bg-sky-50/80 p-6 rounded-3xl border border-sky-200 shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-1 bg-white rounded-2xl shadow-sm">
+                    <Icon3DRobot />
+                  </div>
+                  <h3 className="text-xl font-bold text-sky-900">Bước 5: Thám Tử AI (Nhận Diện Thiết Bị)</h3>
+                </div>
+                <AudioButton text="Bước 5: Thám tử AI. Nhận diện thiết bị." />
+              </div>
+
+              <div className="flex items-center gap-2 mb-3">
+                <p className="font-semibold text-gray-700">1. Em hãy tích chọn (✓) vào các đồ vật/ứng dụng CÓ TRÍ TUỆ NHÂN TẠO (AI):</p>
+                <AudioButton text="Câu 1: Em hãy tích chọn vào các đồ vật hoặc ứng dụng có trí tuệ nhân tạo AI bên dưới nhé." />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+                <CheckboxItem label="Bảng tương tác tự gợi ý câu trả lời" icon="🖥️" />
+                <CheckboxItem label="Chiếc quạt máy cắm điện" icon="🌀" />
+                <CheckboxItem label="Robot nhận diện khuôn mặt điểm danh" icon="🤖" />
+                <CheckboxItem label="Đèn bàn bật mở bằng công tắc" icon="💡" />
+                <CheckboxItem label="Loa thông minh trả lời câu hỏi" icon="🔊" />
+                <CheckboxItem label="Thước kẻ nhựa" icon="📏" />
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-sky-200 shadow-sm">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full text-xs shadow-sm">Thử thách Mức Vượt 🌟</span>
+                    <label className="font-bold text-gray-800 text-sm">Vì sao thiết bị đó được coi là có AI?</label>
+                  </div>
+                  <AudioButton text="Thử thách mức vượt: Vì sao thiết bị đó được coi là có trí tuệ nhân tạo AI? Gợi ý: Vì thiết bị có khả năng nhận biết hoặc đưa ra gợi ý thông minh, chứ không chỉ đơn thuần là chạy bằng điện." />
+                </div>
+                <textarea
+                  className="w-full p-3 rounded-xl border border-sky-300 bg-sky-50/50 h-24 text-sm outline-none focus:ring-2 focus:ring-sky-400 font-medium"
+                  placeholder="Gợi ý: Vì thiết bị có khả năng nhận biết hoặc đưa ra gợi ý thông minh, chứ không chỉ đơn thuần là chạy bằng điện..."
+                ></textarea>
+              </div>
+            </section>
+
+            <section className="bg-teal-50/80 p-6 rounded-3xl border border-teal-200 shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-1 bg-white rounded-2xl shadow-sm">
+                    <Icon3DUser />
+                  </div>
+                  <h3 className="text-xl font-bold text-teal-900">Bước 6: Vai Trò Của Em Và AI</h3>
+                </div>
+                <AudioButton text="Bước 6: Vai trò của em và AI. Em hãy chọn xem việc nào là do em làm, việc nào là do AI làm nhé." />
+              </div>
+
+              <div className="space-y-4">
+                <RoleCheckRow task="Nghĩ ra ý tưởng lớp học thông minh?" />
+                <RoleCheckRow task="Viết câu lệnh (Prompt) mô tả?" />
+                <RoleCheckRow task="Vẽ/Tạo ra bức tranh từ câu lệnh?" />
+                <RoleCheckRow task="Xem tranh, kiểm tra và quyết định sửa?" />
+              </div>
+
+              <div className="mt-6 bg-white p-4 rounded-2xl border-2 border-teal-300 text-center shadow-sm relative">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <p className="font-bold text-teal-900">💡 Tuyên ngôn chủ nhân sáng tạo:</p>
+                  <AudioButton text="Tuyên ngôn chủ nhân sáng tạo: Con nghĩ ý tưởng và đưa lệnh; AI tạo hình. Con kiểm tra và có thể yêu cầu AI sửa." />
+                </div>
+                <p className="text-gray-800 font-bold italic text-base">
+                  "Con nghĩ ý tưởng và đưa lệnh; AI tạo hình. Con kiểm tra và có thể yêu cầu AI sửa."
+                </p>
+              </div>
+            </section>
+
+            <section className="bg-gray-50/80 p-6 rounded-3xl border border-gray-200 shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-1 bg-white rounded-2xl shadow-sm">
+                    <Icon3DStarCheck />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-800">Tự Kiểm Tra Sản Phẩm</h3>
+                </div>
+                <AudioButton text="Phần tự kiểm tra sản phẩm. Em hãy nghe từng tiêu chí và tích chọn ngôi sao nếu em đã làm được nhé." />
+              </div>
+
+              <div className="space-y-3">
+                <SelfCheckItem text="Tranh có đúng vật em muốn thiết kế không?" />
+                <SelfCheckItem text="Tranh có đúng màu sắc và khung cảnh em yêu cầu không?" />
+                <SelfCheckItem text="Em đã biết phân biệt thiết bị có AI và không có AI." />
+                <SelfCheckItem text="Em đã làm chủ ý tưởng và hướng dẫn AI làm việc." />
+              </div>
+            </section>
+
+            <div className="flex flex-col items-center gap-3 pt-4" data-html2canvas-ignore="true">
+              <button
+                type="button"
+                disabled={isDownloading}
+                onClick={handleDownloadImage}
+                className="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-8 py-3.5 rounded-2xl font-bold shadow-lg transition transform hover:scale-105 active:scale-95 disabled:opacity-50"
+              >
+                <Printer size={20} /> {isDownloading ? 'Đang tạo file ảnh...' : 'Tải Xuống Phiếu Đánh Giá (Ảnh)'}
+              </button>
+              {downloadStatus && (
+                <p className="text-sm font-semibold text-emerald-800 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-200 text-center">
+                  {downloadStatus}
+                </p>
+              )}
+              {exportedPreviewUrl && (
+                <div className="mt-2 p-4 bg-emerald-50 rounded-2xl border-2 border-emerald-300 flex flex-col items-center gap-3 max-w-md w-full">
+                  <a
+                    href={exportedPreviewUrl}
+                    download={exportedFileName}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition text-sm"
+                  >
+                    ⬇️ Bấm vào đây để lưu ảnh ({exportedFileName})
+                  </a>
+                  <p className="text-xs text-gray-600 text-center">Hoặc nhấn chuột phải vào ảnh bên dưới → chọn <b>"Lưu hình ảnh thành..."</b></p>
+                  <img src={exportedPreviewUrl} alt="Xem trước phiếu đánh giá" className="w-full max-h-64 object-contain rounded-xl border border-emerald-200 bg-white shadow-sm" />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CheckboxItem({ label, icon }) {
+      const [checked, setChecked] = useState(false);
+      return (
+        <div
+          onClick={() => setChecked(!checked)}
+          className={`cursor-pointer p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all transform active:scale-98 select-none ${
+            checked ? 'bg-sky-100 border-sky-400 shadow-inner' : 'bg-white border-sky-100 hover:border-sky-300'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors shrink-0 ${
+              checked ? 'bg-sky-600 border-sky-600 text-white' : 'border-gray-300 bg-white'
+            }`}>
+              {checked && <CheckCircle size={16} />}
+            </div>
+            <span className="text-2xl">{icon}</span>
+            <span className="font-semibold text-gray-700 text-sm">{label}</span>
+          </div>
+          <AudioButton text={label} className="p-1.5" />
+        </div>
+      );
+    }
+
+    function RoleCheckRow({ task }) {
+      const [selection, setSelection] = useState(null);
+
+      return (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white p-3.5 rounded-2xl shadow-sm border border-teal-100 gap-2">
+          <div className="flex items-center gap-2 flex-1">
+            <AudioButton text={`Ai là người ${task}`} className="p-1.5" />
+            <span className="font-bold text-gray-700">Ai là người: {task}</span>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setSelection('me')}
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-xl font-bold border-2 transition-all flex items-center justify-center gap-2 text-sm ${
+                selection === 'me' ? 'bg-teal-100 border-teal-500 text-teal-800 shadow-sm' : 'border-gray-200 text-gray-400 hover:bg-gray-50'
+              }`}
+            >
+              <User size={16} /> Em làm
+            </button>
+            <button
+              onClick={() => setSelection('ai')}
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-xl font-bold border-2 transition-all flex items-center justify-center gap-2 text-sm ${
+                selection === 'ai' ? 'bg-purple-100 border-purple-500 text-purple-800 shadow-sm' : 'border-gray-200 text-gray-400 hover:bg-gray-50'
+              }`}
+            >
+              <Bot size={16} /> AI làm
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function SelfCheckItem({ text }) {
+      const [checked, setChecked] = useState(false);
+      return (
+        <div
+          onClick={() => setChecked(!checked)}
+          className="flex items-center justify-between gap-3 cursor-pointer group bg-white p-3 rounded-2xl border border-gray-100 hover:border-amber-200 shadow-sm transition-all select-none"
+        >
+          <div className="flex items-center gap-3">
+            <div className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${
+              checked ? 'bg-amber-400 border-amber-400 text-white shadow-sm' : 'border-gray-300 text-transparent group-hover:border-amber-300'
+            }`}>
+              <Star size={16} fill={checked ? "currentColor" : "none"} />
+            </div>
+            <span className={`font-semibold text-sm md:text-base ${checked ? 'text-gray-900 font-bold' : 'text-gray-600'}`}>{text}</span>
+          </div>
+          <AudioButton text={text} className="p-1.5" />
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
